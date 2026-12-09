@@ -19,6 +19,7 @@
   <div class="top-right">
     <input id="search" type="search" placeholder="Cerca nel web o tra link e note  ( / )" autocomplete="off">
     <span id="syncState" class="sync" hidden></span>
+    <button id="labBtn" class="btn" title="Studio Lab">🔬 Lab</button>
     <button id="layoutBtn" class="btn" title="Sposta, ridimensiona o nascondi i pannelli">▦ Layout</button>
     <button id="editToggle" class="btn" title="Modalità modifica link">✎ Modifica</button>
     <button id="themeBtn" class="btn" title="Aspetto e sfondo">🎨</button>
@@ -81,11 +82,30 @@
     </div>
     <div class="panel-body"><div id="calendar"></div></div>
   </section>
+  <section class="panel" data-id="lab">
+    <div class="panel-head">
+      <h2><span class="pi">🔬</span>Studio Lab</h2>
+      <div class="row"><button id="labOpen" class="btn small">Apri Lab →</button></div>
+    </div>
+    <div class="panel-body"><div id="labPanel"></div></div>
+  </section>
 </main>
+
+<div id="labView" hidden>
+  <div class="lab-top">
+    <button id="labBack" class="btn">← Home</button>
+    <h1>🔬 Studio Lab</h1>
+  </div>
+  <div class="lab-grid">
+    <aside id="labSide" class="panel"></aside>
+    <section id="labMain"></section>
+  </div>
+</div>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <div id="toast" class="toast" hidden></div>
 
 <script src="app.js"></script>
+<script src="lab.js"></script>
 </body>
 </html>

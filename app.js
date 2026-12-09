@@ -4,8 +4,8 @@ const KEY = 'home.v1', TKEY = 'home.todoist.token', IMGKEY = 'home.bgimg', GHKEY
 const uid = () => Math.random().toString(36).slice(2, 10);
 const $ = (s) => document.querySelector(s);
 
-const PANELS = { links: 'Link', todos: 'Todoist', notes: 'Note', calendar: 'Calendario' };
-const DEF_LAYOUT = { order: ['links', 'todos', 'notes', 'calendar'], span: { links: 8, todos: 4, notes: 8, calendar: 4 }, hidden: [] };
+const PANELS = { links: 'Link', todos: 'Todoist', notes: 'Note', calendar: 'Calendario', lab: 'Studio Lab' };
+const DEF_LAYOUT = { order: ['links', 'todos', 'notes', 'calendar', 'lab'], span: { links: 8, todos: 4, notes: 8, calendar: 4, lab: 12 }, hidden: [] };
 const SPANS = [3, 4, 6, 8, 12];
 
 const BG = {
@@ -30,6 +30,7 @@ const DEFAULTS = {
     { id: uid(), group: 'g2', title: 'Todoist', url: 'https://app.todoist.com' },
   ],
   notes: [],
+  lab: { studies: [], papers: [], notes: [], resources: [] },
   layout: DEF_LAYOUT,
   meta: { updated: 0, synced: 0 },
 };
@@ -43,6 +44,13 @@ function normalize(s) {
   o.links = Array.isArray(s.links) ? s.links : d.links;
   o.notes = Array.isArray(s.notes) ? s.notes : [];
   o.meta = { ...d.meta, ...(s.meta || {}) };
+  const lb = s.lab || {}, arr = (k) => (Array.isArray(lb[k]) ? lb[k] : []);
+  o.lab = {
+    studies: arr('studies').map((x) => ({ deadlines: [], sections: ['Idee', 'Metodo', 'Risultati', 'Da fare'], color: 'blu', status: 'active', ...x })),
+    papers: arr('papers').map((x) => ({ studyIds: [], tags: [], status: 'toread', ...x })),
+    notes: arr('notes').map((x) => ({ paperIds: [], ...x })),
+    resources: arr('resources'),
+  };
   const L = { ...structuredClone(DEF_LAYOUT), ...(s.layout || {}) };
   L.span = { ...DEF_LAYOUT.span, ...(L.span || {}) };
   L.hidden = (L.hidden || []).filter((id) => PANELS[id]);
@@ -63,6 +71,7 @@ function h(tag, attrs = {}, ...kids) {
     if (k === 'class') e.className = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'text') e.textContent = v;
+    else if (k === 'draggable') e.draggable = true;
     else e.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
@@ -125,6 +134,10 @@ function openForm(title, fields, onOk, extraButtons = []) {
   const refs = {};
   for (const f of fields) {
     if (f.type === 'heading') { form.append(h('h4', { text: f.label })); continue; }
+    if (f.type === 'checks') {
+      const box = h('div', { class: 'checks' }, f.options.length ? f.options.map(([v, t]) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: v, checked: (f.value || []).includes(v) }), ' ' + t)) : h('span', { class: 'hint', text: 'Nessuna voce disponibile' }));
+      box.type = 'checks'; refs[f.name] = box; form.append(h('label', { text: f.label }), box); if (f.hint) form.append(h('p', { class: 'hint', text: f.hint })); continue;
+    }
     let el;
     if (f.type === 'textarea') el = h('textarea', { rows: 6 });
     else if (f.type === 'select') el = h('select', { class: 'f' }, f.options.map(([v, t]) => h('option', { value: v, text: t })));
@@ -136,7 +149,7 @@ function openForm(title, fields, onOk, extraButtons = []) {
     if (f.list) form.append(h('datalist', { id: 'dl-' + f.name }, f.list.map((v) => h('option', { value: v }))));
     if (f.hint) form.append(h('p', { class: 'hint', text: f.hint }));
   }
-  const vals = () => Object.fromEntries(Object.entries(refs).map(([k, el]) => [k, el.type === 'checkbox' ? el.checked : el.value]));
+  const vals = () => Object.fromEntries(Object.entries(refs).map(([k, el]) => [k, el.type === 'checks' ? [...el.querySelectorAll('input:checked')].map((i) => i.value) : el.type === 'checkbox' ? el.checked : el.value]));
   form.append(h('div', { class: 'actions' },
     ...extraButtons.map((b) => h('button', { type: 'button', class: 'btn ' + (b.cls || ''), text: b.label, onclick: () => { b.fn(vals()); dlg.close(); } })),
     h('span', { style: 'flex:1' }),
@@ -235,7 +248,7 @@ function applyLayout() {
   L.hidden.forEach((id) => tray.append(h('button', { class: 'btn small', text: '+ ' + PANELS[id], onclick: () => { L.hidden = L.hidden.filter((x) => x !== id); save(); applyLayout(); } })));
 }
 function setupPanels() {
-  document.querySelectorAll('.panel').forEach((p) => {
+  document.querySelectorAll('#board > .panel').forEach((p) => {
     const id = p.dataset.id, head = p.querySelector('.panel-head');
     head.querySelector('h2').append(h('span', { class: 'lay-tools' },
       h('button', { class: 'btn small', text: '◀', title: 'Più stretto', onclick: () => resize(id, -1) }),
@@ -256,7 +269,7 @@ function resize(id, d) {
 }
 function toggleLayout(on) {
   document.body.classList.toggle('layouting', on); $('#layoutBtn').classList.toggle('on', on);
-  document.querySelectorAll('.panel-head').forEach((x) => x.draggable = on);
+  document.querySelectorAll('#board .panel-head').forEach((x) => x.draggable = on);
 }
 
 /* ---------- link ---------- */
@@ -493,7 +506,7 @@ function setSync(st, msg) {
 }
 const scheduleSync = () => { if (!ghTok() || !localStorage.getItem(GISTKEY)) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 2500); };
 const ghApi = (path, opts = {}) => fetch('https://api.github.com' + path, { ...opts, headers: { Authorization: 'Bearer ' + ghTok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
-const payload = () => JSON.stringify({ v: 1, updated: state.meta.updated, data: { settings: state.settings, groups: state.groups, links: state.links, notes: state.notes, layout: state.layout } });
+const payload = () => JSON.stringify({ v: 1, updated: state.meta.updated, data: { settings: state.settings, groups: state.groups, links: state.links, notes: state.notes, lab: state.lab, layout: state.layout } });
 /* force=true: dopo aver inserito un nuovo ID, adotta SEMPRE il remoto (mai sovrascriverlo con i dati locali) */
 async function syncNow(force = false) {
   if (!ghTok()) return setSync();
@@ -604,7 +617,7 @@ $('#todoRefresh').onclick = loadTodos;
 $('#calRefresh').onclick = renderCalendar;
 $('#todoFilter').onchange = (e) => { state.settings.todoFilter = e.target.value; save(); loadTodos(); };
 
-function boot() { applyHeader(); applyLayout(); renderLinks(); renderNotes(); renderCalendar(); loadTodos(); setSync(); }
+function boot() { applyHeader(); applyLayout(); renderLinks(); renderNotes(); renderCalendar(); loadTodos(); setSync(); globalThis.labRefresh?.(); }
 setupPanels();
 boot();
 syncNow();
