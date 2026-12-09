@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://icons.duckduckgo.com; connect-src https://api.todoist.com; frame-src https://calendar.google.com; base-uri 'none'; form-action 'none'">
+<title>Home</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="greeting"></h1>
+    <p id="dateline"></p>
+  </div>
+  <div class="top-right">
+    <input id="search" type="search" placeholder="Cerca nel web o tra link e note  ( / )" autocomplete="off">
+    <button id="editToggle" class="btn" title="Modalità modifica link">✎ Modifica</button>
+    <button id="settingsBtn" class="btn" title="Impostazioni">⚙</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="col-main">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Link</h2>
+        <div class="row">
+          <button id="addGroupBtn" class="btn small edit-only">+ Gruppo</button>
+          <button id="addLinkBtn" class="btn small">+ Link</button>
+        </div>
+      </div>
+      <div id="links"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Note</h2>
+        <div class="row">
+          <button id="addNoteBtn" class="btn small">+ Nota</button>
+        </div>
+      </div>
+      <div id="noteFilters" class="chips"></div>
+      <div id="notes" class="notes"></div>
+    </div>
+  </section>
+
+  <aside class="col-side">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Todoist</h2>
+        <div class="row">
+          <select id="todoFilter" class="btn small">
+            <option value="today | overdue">Oggi + scadute</option>
+            <option value="7 days | overdue">Prossimi 7 giorni</option>
+            <option value="all">Tutte</option>
+          </select>
+          <button id="todoRefresh" class="btn small" title="Aggiorna">↻</button>
+        </div>
+      </div>
+      <div id="todos"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Calendario</h2></div>
+      <div id="calendar"></div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
