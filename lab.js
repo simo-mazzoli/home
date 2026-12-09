@@ -154,6 +154,7 @@ function tabPapers() {
   return h('div', {},
     h('div', { class: 'lab-toolbar' },
       h('input', { type: 'search', placeholder: 'Cerca nei paper…', value: LS.q, oninput: (e) => { LS.q = e.target.value; const pos = e.target.selectionStart; renderMain(); const i = document.querySelector('.lab-toolbar input'); i.focus(); i.setSelectionRange(pos, pos); } }),
+      h('button', { class: 'btn small', text: '📚 Dal repertorio', title: 'Importa dal repertorio Metaphor Theory', onclick: repertoireDialog }),
       h('button', { class: 'btn primary small', text: '+ Paper', onclick: () => paperForm(null) })),
     h('div', { class: 'chips' }, chip('Tutti', !LS.ps, () => { LS.ps = null; renderMain(); }), Object.entries(PSTAT).map(([k, t]) => chip(t, LS.ps === k, () => { LS.ps = LS.ps === k ? null : k; renderMain(); })),
       tags.map((t) => chip('#' + t, LS.pt === t, () => { LS.pt = LS.pt === t ? null : t; renderMain(); }))),
@@ -191,6 +192,62 @@ function paperForm(p) {
     if (p) Object.assign(p, data); else lab().papers.push({ id: uid(), ...data });
     lsave();
   }, p ? [{ label: 'Elimina', cls: 'danger', fn: () => { if (!confirm('Eliminare il paper? Le note restano, ma perdono il collegamento.')) return; lab().papers = lab().papers.filter((x) => x.id !== p.id); lab().notes.forEach((n) => { n.paperIds = n.paperIds.filter((x) => x !== p.id); }); lsave(); } }] : []);
+}
+
+/* ---------- import dal repertorio (metaphor-theory) ---------- */
+const REP_URL = 'https://simo-mazzoli.github.io/metaphor-theory/data.js';
+let repCache = null;
+async function loadRep() {
+  if (repCache) return repCache;
+  const r = await fetch(REP_URL); if (!r.ok) throw new Error('Repertorio non raggiungibile (' + r.status + ')');
+  const t = await r.text(), w = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
+  if (!Array.isArray(w)) throw new Error('Formato del repertorio inatteso'); return (repCache = w);
+}
+const slug = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fromRep = (w, sids) => ({
+  id: uid(), repId: w.id, title: w.title, authors: w.author, year: String(w.label || w.year), venue: w.bib?.cont || w.bib?.pub || w.source || '',
+  url: safeUrl(w.link || (w.bib?.doi ? 'https://doi.org/' + w.bib.doi : '')) || '', status: 'toread', studyIds: sids,
+  tags: [...new Set([...(w.tags || []).map(slug), w.kind].filter(Boolean))], takeaway: w.summary || '',
+});
+function repertoireDialog() {
+  const dlg = $('#dlg'), form = $('#dlgForm'); dlg.style.width = 'min(780px,94vw)'; dlg.addEventListener('close', () => { dlg.style.width = ''; }, { once: true });
+  const sel = new Set(); let q = '', tag = null, kind = null, works = [];
+  const have = (w) => lab().papers.find((p) => p.repId === w.id || norm(p.title) === norm(w.title));
+  const studyBoxes = lab().studies.map((s) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: s.id, checked: LS.sel === s.id }), ' ' + s.title));
+  const list = h('div', { class: 'checks rep-list' }, h('p', { class: 'empty', text: 'Carico il repertorio…' }));
+  const chips = h('div', { class: 'chips' }), go = h('button', { type: 'submit', class: 'btn primary', text: 'Aggiungi', disabled: true });
+  const visible = () => works.filter((w) => (!tag || w.tags.includes(tag)) && (!kind || w.kind === kind) && (!q || norm([w.author, w.title, w.year, w.theory, w.tags.join(' ')].join(' ')).includes(norm(q))));
+  const upd = () => { go.textContent = `Aggiungi ${sel.size}`; go.disabled = !sel.size; };
+  const draw = () => {
+    const vis = visible(); list.replaceChildren();
+    vis.forEach((w) => list.append(h('label', { class: 'chk rep-row' },
+      h('input', { type: 'checkbox', checked: sel.has(w.id), onchange: (e) => { e.target.checked ? sel.add(w.id) : sel.delete(w.id); upd(); } }), ' ',
+      h('b', { text: w.author }), ` (${w.label || w.year}) ${w.title} `, have(w) ? h('span', { class: 'pill', text: 'già nel Lab' }) : null, h('span', { class: 'hint', text: ' ' + w.kind }))));
+    if (!vis.length) list.append(h('p', { class: 'empty', text: 'Nessun risultato.' }));
+    chips.replaceChildren(h('button', { type: 'button', class: 'chip' + (!tag ? ' on' : ''), text: 'Tutti', onclick: () => { tag = null; draw(); } }),
+      ...[...new Set(works.flatMap((w) => w.tags))].sort().map((t) => h('button', { type: 'button', class: 'chip' + (tag === t ? ' on' : ''), text: t, onclick: () => { tag = tag === t ? null : t; draw(); } })));
+    upd();
+  };
+  form.replaceChildren(h('h3', { text: 'Importa dal repertorio Metaphor Theory' }),
+    h('div', { class: 'lab-toolbar' },
+      h('input', { type: 'search', placeholder: 'Cerca autore, titolo, anno, teoria…', oninput: (e) => { q = e.target.value; draw(); } }),
+      h('select', { class: 'btn small', onchange: (e) => { kind = e.target.value || null; draw(); } }, h('option', { value: '', text: 'Ogni tipo' }), ...['theory', 'experiment', 'review', 'corpus', 'computational', 'method'].map((k) => h('option', { value: k, text: k }))),
+      h('button', { type: 'button', class: 'btn small', text: 'Seleziona i visibili', onclick: () => { visible().forEach((w) => sel.add(w.id)); draw(); } }),
+      h('button', { type: 'button', class: 'btn small', text: 'Deseleziona', onclick: () => { sel.clear(); draw(); } })),
+    chips, list,
+    h('label', { text: 'Aggiungi agli studi' }), h('div', { class: 'checks' }, studyBoxes.length ? studyBoxes : h('span', { class: 'hint', text: 'Nessuno studio: i paper saranno visibili solo in "Tutti gli studi".' })),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', text: 'Annulla', onclick: () => dlg.close() }), go));
+  form.onsubmit = (e) => {
+    e.preventDefault(); const sids = studyBoxes.map((l) => l.firstChild).filter((i) => i.checked).map((i) => i.value); let added = 0, merged = 0;
+    works.filter((w) => sel.has(w.id)).forEach((w) => {
+      const ex = have(w);
+      if (ex) { const n = ex.studyIds.length; ex.studyIds = [...new Set([...ex.studyIds, ...sids])]; if (!ex.repId) ex.repId = w.id; if (ex.studyIds.length > n) merged++; }
+      else { lab().papers.push(fromRep(w, sids)); added++; }
+    });
+    lsave(); dlg.close(); toast(`${added} paper aggiunti` + (merged ? `, ${merged} già presenti collegati allo studio` : ''));
+  };
+  dlg.showModal();
+  loadRep().then((w) => { works = [...w].sort((a, b) => a.year - b.year); draw(); }).catch((e) => list.replaceChildren(h('p', { class: 'empty', text: '⚠ ' + e.message })));
 }
 
 /* ---------- note strutturate ---------- */

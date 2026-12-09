@@ -215,3 +215,6 @@ body.inlab .top,body.inlab #layoutBar,body.inlab #board{display:none}
 .map .edge{fill:none;stroke-width:2;opacity:.55}
 .map .faint{opacity:.45}
 .map .dim{opacity:.12}
+.rep-list{max-height:46vh}
+.rep-row{padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rep-row:last-child{border:0}
