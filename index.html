@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://icons.duckduckgo.com; connect-src https://api.todoist.com; frame-src https://calendar.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: https://icons.duckduckgo.com; connect-src https://api.todoist.com https://www.googleapis.com https://accounts.google.com https://api.github.com https://gist.githubusercontent.com; frame-src https://calendar.google.com https://accounts.google.com; base-uri 'none'; form-action 'none'">
 <title>Home</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
 <link rel="stylesheet" href="style.css">
@@ -18,57 +18,69 @@
   </div>
   <div class="top-right">
     <input id="search" type="search" placeholder="Cerca nel web o tra link e note  ( / )" autocomplete="off">
+    <span id="syncState" class="sync" hidden></span>
+    <button id="layoutBtn" class="btn" title="Sposta, ridimensiona o nascondi i pannelli">▦ Layout</button>
     <button id="editToggle" class="btn" title="Modalità modifica link">✎ Modifica</button>
+    <button id="themeBtn" class="btn" title="Aspetto e sfondo">🎨</button>
     <button id="settingsBtn" class="btn" title="Impostazioni">⚙</button>
   </div>
 </header>
 
-<main class="grid">
-  <section class="col-main">
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Link</h2>
-        <div class="row">
-          <button id="addGroupBtn" class="btn small edit-only">+ Gruppo</button>
-          <button id="addLinkBtn" class="btn small">+ Link</button>
-        </div>
-      </div>
-      <div id="links"></div>
-    </div>
+<div id="layoutBar" class="glass">
+  <span class="l">Trascina la barra del titolo per riordinare · ◀ ▶ per la larghezza · ✕ per nascondere</span>
+  <span id="hiddenTray" class="row"></span>
+  <button id="layoutReset" class="btn small">Ripristina</button>
+  <button id="layoutDone" class="btn small primary">Fine</button>
+</div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Note</h2>
-        <div class="row">
-          <button id="addNoteBtn" class="btn small">+ Nota</button>
-        </div>
+<main id="board">
+  <section class="panel" data-id="links">
+    <div class="panel-head">
+      <h2><span class="pi">🔗</span>Link</h2>
+      <div class="row">
+        <button id="addGroupBtn" class="btn small edit-only">+ Gruppo</button>
+        <button id="addLinkBtn" class="btn small">+ Link</button>
       </div>
+    </div>
+    <div class="panel-body"><div id="links"></div></div>
+  </section>
+
+  <section class="panel" data-id="todos">
+    <div class="panel-head">
+      <h2><span class="pi">✅</span>Todoist</h2>
+      <div class="row">
+        <select id="todoFilter" class="btn small">
+          <option value="today | overdue">Oggi + scadute</option>
+          <option value="7 days | overdue">Prossimi 7 giorni</option>
+          <option value="all">Tutte</option>
+        </select>
+        <button id="todoRefresh" class="btn small" title="Aggiorna">↻</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="qa"><input id="qaInput" type="text" placeholder="Nuova task…  es. chiama Marco domani alle 15 p1" autocomplete="off"></div>
+      <div id="todos"></div>
+    </div>
+  </section>
+
+  <section class="panel" data-id="notes">
+    <div class="panel-head">
+      <h2><span class="pi">📝</span>Note</h2>
+      <div class="row"><button id="addNoteBtn" class="btn small">+ Nota</button></div>
+    </div>
+    <div class="panel-body">
       <div id="noteFilters" class="chips"></div>
       <div id="notes" class="notes"></div>
     </div>
   </section>
 
-  <aside class="col-side">
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Todoist</h2>
-        <div class="row">
-          <select id="todoFilter" class="btn small">
-            <option value="today | overdue">Oggi + scadute</option>
-            <option value="7 days | overdue">Prossimi 7 giorni</option>
-            <option value="all">Tutte</option>
-          </select>
-          <button id="todoRefresh" class="btn small" title="Aggiorna">↻</button>
-        </div>
-      </div>
-      <div id="todos"></div>
+  <section class="panel" data-id="calendar">
+    <div class="panel-head">
+      <h2><span class="pi">📅</span>Calendario</h2>
+      <div class="row"><button id="calRefresh" class="btn small" title="Aggiorna">↻</button></div>
     </div>
-
-    <div class="panel">
-      <div class="panel-head"><h2>Calendario</h2></div>
-      <div id="calendar"></div>
-    </div>
-  </aside>
+    <div class="panel-body"><div id="calendar"></div></div>
+  </section>
 </main>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
