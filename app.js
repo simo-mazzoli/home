@@ -116,7 +116,7 @@ function renderLinks() {
     shown++;
     const tiles = h('div', { class: 'tiles' },
       links.map((l) => h('a', {
-        class: 'tile', href: l.url, draggable: document.body.classList.contains('editing'), title: l.url,
+        class: 'tile', href: l.url, target: '_blank', rel: 'noopener noreferrer', draggable: document.body.classList.contains('editing'), title: l.url,
         ondragstart: () => dragId = l.id,
         ondragover: (e) => { if (dragId) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); } },
         ondragleave: (e) => e.currentTarget.classList.remove('drag-over'),
@@ -308,9 +308,9 @@ $('#search').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !q()) return;
   const first = document.querySelector('#links .tile');
   const direct = safeUrl(e.target.value.trim());
-  if (e.shiftKey || (!first && !/^[\w-]+(\.[\w-]+)+(\/\S*)?$|^https?:\/\//.test(e.target.value.trim()))) location.href = state.settings.engine + encodeURIComponent(e.target.value.trim());
-  else if (first) location.href = first.href;
-  else if (direct) location.href = direct;
+  if (e.shiftKey || (!first && !/^[\w-]+(\.[\w-]+)+(\/\S*)?$|^https?:\/\//.test(e.target.value.trim()))) window.open(state.settings.engine + encodeURIComponent(e.target.value.trim()), '_blank', 'noopener');
+  else if (first) window.open(first.href, '_blank', 'noopener');
+  else if (direct) window.open(direct, '_blank', 'noopener');
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !$('#dlg').open) { e.preventDefault(); $('#search').focus(); }
