@@ -69,13 +69,18 @@ function renderLab() {
   if (LS.sel && !study(LS.sel)) LS.sel = null;
   renderSide(); renderMain();
 }
+const SIDEKEY = 'home.labside';
 function renderSide() {
+  const col = localStorage.getItem(SIDEKEY) === '1';
+  $('.lab-grid').classList.toggle('collapsed', col);
   const mini = (st) => h('div', { class: 'mini' }, h('i', { style: `width:${progressOf(st)}%;background:${LCOL[st.color] || LCOL.blu}` }));
   $('#labSide').replaceChildren(
-    h('div', { class: 'lab-item' + (LS.sel === null ? ' on' : ''), onclick: () => { LS.sel = null; renderLab(); } }, h('span', { class: 'dot', style: 'background:var(--muted)' }), h('b', { class: 'nm', text: 'Tutti gli studi' }), h('span', { class: 'hint', text: lab().studies.length })),
-    ...lab().studies.map((st) => h('div', { class: 'lab-item' + (LS.sel === st.id ? ' on' : ''), onclick: () => { LS.sel = st.id; renderLab(); } },
+    h('button', { class: 'btn small side-toggle', text: col ? '»' : '« Comprimi', title: col ? 'Espandi la barra degli studi' : 'Comprimi la barra degli studi',
+      onclick: () => { localStorage.setItem(SIDEKEY, col ? '0' : '1'); renderSide(); } }),
+    h('div', { class: 'lab-item' + (LS.sel === null ? ' on' : ''), title: 'Tutti gli studi', onclick: () => { LS.sel = null; renderLab(); } }, h('span', { class: 'dot', style: 'background:var(--muted)' }), h('b', { class: 'nm', text: 'Tutti gli studi' }), h('span', { class: 'hint', text: lab().studies.length })),
+    ...lab().studies.map((st) => h('div', { class: 'lab-item' + (LS.sel === st.id ? ' on' : ''), title: st.title, onclick: () => { LS.sel = st.id; renderLab(); } },
       h('span', { class: 'dot', style: `background:${LCOL[st.color] || LCOL.blu}` }), h('span', { class: 'nm', text: st.title }), h('span', { class: 'hint', text: SSTAT[st.status] }), mini(st))),
-    h('button', { class: 'btn small', text: '+ Studio', onclick: () => studyForm(null) }));
+    h('button', { class: 'btn small', text: col ? '+' : '+ Studio', title: 'Nuovo studio', onclick: () => studyForm(null) }));
 }
 function renderMain() {
   const st = study(LS.sel), counts = { papers: papersIn().length, notes: notesIn().length, res: resIn().length };

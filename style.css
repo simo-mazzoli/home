@@ -218,3 +218,16 @@ body.inlab .top,body.inlab #layoutBar,body.inlab #board{display:none}
 .rep-list{max-height:46vh}
 .rep-row{padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
 .rep-row:last-child{border:0}
+.lab-grid{transition:grid-template-columns .2s}
+.side-toggle{align-self:flex-end}
+.lab-grid.collapsed{grid-template-columns:60px minmax(0,1fr)}
+.lab-grid.collapsed #labSide{padding:8px 6px;align-items:center}
+.lab-grid.collapsed .side-toggle{align-self:center}
+.lab-grid.collapsed .lab-item{grid-template-columns:1fr;justify-items:center;padding:10px 0;width:100%}
+.lab-grid.collapsed .lab-item .nm,.lab-grid.collapsed .lab-item .hint,.lab-grid.collapsed .lab-item .mini{display:none}
+.lab-grid.collapsed .lab-item .dot{width:14px;height:14px}
+@media (max-width:860px){
+  .lab-grid.collapsed{grid-template-columns:1fr}
+  .lab-grid.collapsed #labSide{flex-direction:row;justify-content:flex-start;overflow-x:auto}
+  .lab-grid.collapsed .lab-item{width:auto;padding:8px}
+}
