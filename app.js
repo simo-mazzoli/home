@@ -497,45 +497,6 @@ async function renderCalendar() {
   } catch (e) { connect('⚠ ' + e.message); }
 }
 
-/* ---------- sync via Gist segreto ---------- */
-const ghTok = () => localStorage.getItem(GHKEY);
-let syncT, syncing = false;
-function setSync(st, msg) {
-  const el = $('#syncState'); el.hidden = !ghTok(); el.className = 'sync' + (st === 'err' ? ' err' : '');
-  el.textContent = { ok: '☁ ✓', busy: '☁ …', err: '☁ !' }[st] || '☁'; el.title = msg || { ok: 'Sincronizzato', busy: 'Sincronizzo…' }[st] || '';
-}
-const scheduleSync = () => { if (!ghTok() || !localStorage.getItem(GISTKEY)) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(), 2500); };
-const ghApi = (path, opts = {}) => fetch('https://api.github.com' + path, { ...opts, headers: { Authorization: 'Bearer ' + ghTok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
-const payload = () => JSON.stringify({ v: 1, updated: state.meta.updated, data: { settings: state.settings, groups: state.groups, links: state.links, notes: state.notes, lab: state.lab, layout: state.layout } });
-/* force=true: dopo aver inserito un nuovo ID, adotta SEMPRE il remoto (mai sovrascriverlo con i dati locali) */
-async function syncNow(force = false) {
-  if (!ghTok()) return setSync();
-  if (syncing) return; syncing = true; setSync('busy');
-  try {
-    const id = localStorage.getItem(GISTKEY);
-    if (!id) {
-      if (!state.meta.updated) { state.meta.updated = Date.now(); }
-      const r = await ghApi('/gists', { method: 'POST', body: JSON.stringify({ description: 'home dashboard data', public: false, files: { 'home.json': { content: payload() } } }) });
-      if (!r.ok) throw new Error(r.status === 401 ? 'Token GitHub non valido' : 'Errore GitHub ' + r.status);
-      const j = await r.json(); localStorage.setItem(GISTKEY, j.id); state.meta.synced = state.meta.updated; saveLocal();
-      toast('Gist creato. ID: ' + j.id + ' — incollalo nelle impostazioni degli altri dispositivi', 9000); return setSync('ok');
-    }
-    const r = await ghApi('/gists/' + id);
-    if (r.status === 404) throw new Error('Gist non trovato'); if (r.status === 401) throw new Error('Token GitHub non valido'); if (!r.ok) throw new Error('Errore GitHub ' + r.status);
-    const j = await r.json(), f = j.files?.['home.json']; if (!f) throw new Error('Il gist non contiene home.json');
-    const remote = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
-    if (!remote?.data || !Array.isArray(remote.data.links)) throw new Error('Dati remoti non validi');
-    const m = state.meta, dirty = m.updated > m.synced, remoteNew = remote.updated > m.synced;
-    if (force || (remoteNew && (!dirty || remote.updated > m.updated))) {
-      state = normalize({ ...remote.data, meta: { updated: remote.updated, synced: remote.updated } }); saveLocal(); boot(false);
-    } else if (dirty) {
-      const p = await ghApi('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { 'home.json': { content: payload() } } }) });
-      if (!p.ok) throw new Error('Errore GitHub ' + p.status); m.synced = m.updated; saveLocal();
-    }
-    setSync('ok');
-  } catch (e) { setSync('err', e.message); toast('Sync: ' + e.message); } finally { syncing = false; }
-}
-
 /* ---------- impostazioni / backup ---------- */
 function settings() {
   const s = state.settings;
@@ -556,15 +517,24 @@ function settings() {
     const before = JSON.stringify(s);
     Object.assign(s, { name: v.name.trim(), engine: v.engine, favicons: v.favicons, gClientId: v.gClientId.trim(), calendars: v.cals.split('\n').map((x) => x.trim()).filter(Boolean) });
     v.todoist.trim() ? localStorage.setItem(TKEY, v.todoist.trim()) : localStorage.removeItem(TKEY);
-    const oldTok = ghTok(), oldGist = localStorage.getItem(GISTKEY) || '', newTok = v.gh.trim(), newGist = v.gist.trim();
+    const oldTok = ghTok(), oldGist = localStorage.getItem(GISTKEY) || '', newTok = v.gh.trim(), newGist = v.gist.trim(), oldPass = getPass();
+    let newPass = v.pass;
     newTok ? localStorage.setItem(GHKEY, newTok) : localStorage.removeItem(GHKEY);
     if (newGist) localStorage.setItem(GISTKEY, newGist); else localStorage.removeItem(GISTKEY);
-    const gistChanged = newGist && newGist !== oldGist;
-    if (JSON.stringify(s) !== before) { if (gistChanged) saveLocal(); else save(); } // le sole credenziali non contano come modifica ai dati
-    if (gistChanged) { state.meta.synced = 0; saveLocal(); }
+    const gistChanged = !!newGist && newGist !== oldGist;
+    let opts = null;
+    if (newPass !== oldPass) {
+      if (!gistChanged && newGist && oldPass) {
+        const off = !newPass;
+        if (!confirm(off ? 'Disattivare la cifratura? Il Gist sarà riscritto IN CHIARO con i dati di questo dispositivo.' : 'Cambiare la passphrase sovrascrive il Gist con i dati di questo dispositivo, cifrati con la nuova passphrase. Gli altri dispositivi dovranno usare la nuova. Continuare?')) { newPass = oldPass; }
+        else opts = { overwrite: true, allowPlain: off };
+      }
+      newPass ? localStorage.setItem(PASSKEY, newPass) : localStorage.removeItem(PASSKEY);
+    }
+    if (JSON.stringify(s) !== before) save(); // le sole credenziali non contano come modifica ai dati
     boot(false);
-    if (newTok && (gistChanged || newTok !== oldTok || !newGist)) syncNow(!!gistChanged);
-  }, [{ label: 'Esporta', fn: exportData }, { label: 'Importa', fn: importData }]);
+    if (newTok && (gistChanged || opts || newTok !== oldTok || !newGist || newPass !== oldPass)) setTimeout(() => syncNow(gistChanged ? { force: true } : opts || {}), 50);
+  }, [{ label: 'Versioni…', fn: () => setTimeout(versionsDialog, 50) }, { label: 'Esporta', fn: exportData }, { label: 'Importa', fn: importData }]);
 }
 function exportData() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));

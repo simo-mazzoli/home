@@ -19,3 +19,11 @@ Il token dura circa 1 ora: poi basta cliccare "Collega Google Calendar".
 ## Sync (Gist segreto)
 Token GitHub classico con il solo scope `gist` in ⚙ Impostazioni. Primo dispositivo: ID vuoto → viene creato un gist.
 Altri dispositivi: incolla lo stesso ID (i dati remoti vengono scaricati, mai sovrascritti). Un gist segreto è leggibile da chiunque conosca l'ID.
+
+## Sync: cifratura e merge
+
+- **Passphrase** (Impostazioni): il Gist contiene solo dati cifrati (AES‑256‑GCM, chiave PBKDF2‑SHA256 600k iterazioni). Usa la stessa su ogni dispositivo; se la perdi i dati non sono recuperabili.
+- Attivarla su un Gist già esistente crea un **nuovo Gist cifrato**: la cronologia del vecchio resta in chiaro, quindi va eliminato (te lo propone l'app). Sugli altri dispositivi inserisci il nuovo ID (se il vecchio resta, vi lascia l'indicazione del nuovo).
+- **Merge a tre vie** con snapshot base: modifiche a elementi o campi diversi si uniscono; se si modifica lo stesso campo vince la modifica più recente; una cancellazione prevale su un elemento non toccato. I riferimenti orfani (note→paper, paper→studi, link→gruppi) vengono ripuliti.
+- **Versioni…** (Impostazioni): ripristina una revisione del Gist o lo stato locale precedente all'ultimo sync.
+- Più schede aperte restano allineate (evento `storage`).
