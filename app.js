@@ -512,7 +512,8 @@ function settings() {
     { name: 'cals', label: 'Calendari (uno per riga)', type: 'textarea', value: s.calendars.join('\n'), hint: 'Con Client ID: ID calendario da mostrare (vuoto = tutti quelli selezionati). Senza: ID per l\'agenda incorporata.' },
     { type: 'heading', label: 'Sincronizzazione (Gist segreto)' },
     { name: 'gh', label: 'Token GitHub (classico, solo scope "gist")', type: 'password', value: ghTok() || '' },
-    { name: 'gist', label: 'ID del Gist', value: localStorage.getItem(GISTKEY) || '', hint: 'Primo dispositivo: lascia vuoto, ne creo uno. Altri dispositivi: incolla l\'ID e verranno scaricati i dati esistenti. Un gist segreto è leggibile da chiunque abbia l\'ID: non è protetto da login.' },
+    { name: 'gist', label: 'ID del Gist', value: localStorage.getItem(GISTKEY) || '', hint: 'Primo dispositivo: lascia vuoto, ne creo uno. Altri dispositivi: incolla l\'ID e verranno scaricati i dati esistenti. Un gist segreto è leggibile da chiunque abbia l\'ID: non è protetto da login: per questo conviene la passphrase.' },
+    { name: 'pass', label: 'Passphrase di cifratura (consigliata)', type: 'password', value: getPass(), hint: 'Con la passphrase il Gist contiene solo dati cifrati (AES-256-GCM). Usa la stessa su tutti i dispositivi. Se la perdi i dati nel Gist non si recuperano. Attivarla su un Gist esistente ne crea uno nuovo e ti chiede di eliminare il vecchio.' },
   ], (v) => {
     const before = JSON.stringify(s);
     Object.assign(s, { name: v.name.trim(), engine: v.engine, favicons: v.favicons, gClientId: v.gClientId.trim(), calendars: v.cals.split('\n').map((x) => x.trim()).filter(Boolean) });
