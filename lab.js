@@ -285,7 +285,7 @@ function noteCard(n) {
   const papers = n.paperIds.map((id) => lab().papers.find((p) => p.id === id)).filter(Boolean);
   return h('div', { class: 'lcard', 'data-lid': n.id, draggable: true, ondragstart: () => { dragNote = n.id; }, ondragend: () => { dragNote = null; } },
     h('h4', {}, !LS.sel ? h('span', { class: 'dot', style: `background:${scol(n.studyId)};margin-right:6px`, title: study(n.studyId)?.title }) : null, n.title || '(senza titolo)'),
-    n.body ? h('div', { style: 'max-height:200px;overflow:auto' }, md(n.body, toggle)) : null,
+    n.body ? h('div', { style: 'max-height:380px;overflow:auto' }, md(n.body, toggle)) : null,
     papers.length ? h('div', { class: 'row' }, papers.map((p) => h('button', { class: 'chipx', title: 'Vai al paper', onclick: () => jump('paper', p.id) }, '📄 ' + plabel(p)))) : null,
     h('div', { class: 'row' }, h('button', { class: 'btn small', text: '✎ Modifica', onclick: () => noteForm(n) })));
 }

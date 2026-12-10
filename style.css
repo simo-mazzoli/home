@@ -200,7 +200,7 @@ body.inlab .top,body.inlab #layoutBar,body.inlab #board{display:none}
 .dl:last-child{border:0}
 .dl.done .t{text-decoration:line-through;color:var(--muted)}
 .dl .t{flex:1}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start}
 .col{padding:10px;border-radius:14px;border:1px dashed var(--line);display:flex;flex-direction:column;gap:8px;min-height:80px}
 .col.drag-over{border-color:var(--accent);background:var(--accent-soft)}
 .col-h{display:flex;justify-content:space-between;align-items:center;font-weight:600}
